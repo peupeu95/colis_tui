@@ -150,7 +150,7 @@ class TuiApp:
     def _start_add(self) -> None:
         self._input = [label for label, _ in ADD_FIELDS]
         self._input_idx = 0
-        self._input_values = []
+        self._input_values = [""] * len(ADD_FIELDS)
 
     def _handle_input(self, ch: int) -> bool:
         if ch == 27:
@@ -158,19 +158,22 @@ class TuiApp:
             self.message = "ajout annulé"
             return False
         if ch in (curses.KEY_ENTER, 10, 13):
-            value = self._input_values[self._input_idx] if self._input_idx < len(self._input_values) else ""
-            field = ADD_FIELDS[self._input_idx][0]
-            if self._input_idx == 2 and not value.strip():
+            value = self._input_value().strip()
+            if not value and ADD_FIELDS[self._input_idx][1]:
+                value = ADD_FIELDS[self._input_idx][1]
+            if self._input_idx == 2 and not value:
                 self.message = "le numéro de suivi est obligatoire (échap pour annuler)"
                 return False
-            if self._input_idx == 1 and value.strip().lower() not in CARRIER_NAMES:
+            if self._input_idx == 1 and value and value.lower() not in CARRIER_NAMES:
                 self.message = f"transporteur inconnu : {value!r} (auto, colissimo, chronopost, mondial_relay, vinted_go)"
                 return False
-            self._input_values.append(value.strip())
+            if self._input_idx < len(self._input_values):
+                self._input_values[self._input_idx] = value
+            else:
+                self._input_values.append(value)
             self._input_idx += 1
             if self._input_idx >= len(ADD_FIELDS):
                 self._finish_add()
-                return False
             return False
         if ch in (curses.KEY_BACKSPACE, 127, 8):
             if self._input_idx < len(self._input_values):
@@ -184,10 +187,16 @@ class TuiApp:
         return False
 
     def _finish_add(self) -> None:
-        label, carrier, number, cp = self._input_values + [""] * (4 - len(self._input_values))
+        label, carrier, number, cp = (list(self._input_values) + ["", "", "", ""])[:4]
         self._input = None
-        path = self.cfg.path or str(default_config_path())
         parcel = Parcel(number=number, carrier=carrier or "auto", label=label, cp=cp or None)
+        if self.demo:
+            self.cfg.parcels.append(parcel)
+            self.selected = len(self.cfg.parcels) - 1
+            self.message = f"ajouté (mode démo, non persisté) : {parcel.display_label} ({parcel.number})"
+            self._refresh([self.selected])
+            return
+        path = self.cfg.path or str(default_config_path())
         try:
             append_parcel(Path(path), parcel)
             self.cfg = load_config(Path(path))
