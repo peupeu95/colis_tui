@@ -1,7 +1,23 @@
 import unittest
 
 from colis_tui.carriers.dpd import parse_trace_page
+from colis_tui.carriers.laposte import parse_suivi_unifie
 from colis_tui.detect import detect_carrier
+
+GEopost_OK = [
+    {
+        "returnCode": 200,
+        "shipment": {
+            "product": "geopost",
+            "isFinal": False,
+            "currentState": {"code": "TR1", "shortLabel": "Colis en cours d'acheminement"},
+            "event": [
+                {"date": "2026-12-01T06:30:00+01:00", "label": "Colis en cours de livraison", "code": "DLO"},
+                {"date": "2026-11-28T09:12:00+01:00", "label": "Colis pris en charge par DPD", "code": "ACC"},
+            ],
+        },
+    }
+]
 
 TRACE_OK = """
 <html><body>
@@ -62,6 +78,16 @@ class DpdTraceParseTest(unittest.TestCase):
     def test_no_rows(self):
         r = parse_trace_page("<html><body><p>rien</p></body></html>", "13299367952653")
         self.assertIsNotNone(r.error)
+
+
+class DpdViaLaPosteTest(unittest.TestCase):
+    def test_geopost_product_parsed(self):
+        r = parse_suivi_unifie(GEopost_OK, "13299367952653", "dpd")
+        self.assertIsNone(r.error)
+        self.assertEqual(r.carrier, "dpd")
+        self.assertEqual(len(r.events), 2)
+        self.assertEqual(r.events[-1].label, "Colis en cours de livraison")
+        self.assertEqual(r.status, "Colis en cours d'acheminement")
 
 
 class DpdDetectTest(unittest.TestCase):

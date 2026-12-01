@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 
@@ -7,6 +8,7 @@ from ..detect import clean_number
 from ..htmltools import strip_tags
 from ..http import HttpClient, HttpError
 from ..models import Event, Parcel, TrackingResult
+from .laposte import API_URL, USER_AGENT, parse_suivi_unifie
 
 TRACE_URL = "https://trace.dpd.fr/fr/trace/{number}"
 MYDPD_URL = "https://my.dpd.fr/{number}"
@@ -92,6 +94,18 @@ class DpdCarrier:
             result = TrackingResult(carrier=self.name, number=parcel.number, url=url, fetched_at=datetime.now())
             result.error = f"numéro DPD invalide (14 chiffres attendus) : {parcel.number!r}"
             return result
+        try:
+            body = http.get(
+                API_URL.format(code=number),
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            )
+            result = parse_suivi_unifie(json.loads(body), number, "dpd")
+            if result.ok and result.events:
+                result.carrier = "dpd"
+                result.url = url
+                return result
+        except (HttpError, ValueError, KeyError):
+            pass
         try:
             body = http.get(url, headers={"Accept": "text/html,application/xhtml+xml,*/*", "Accept-Language": "fr-FR,fr;q=0.9"})
         except HttpError as exc:
