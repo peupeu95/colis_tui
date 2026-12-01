@@ -112,7 +112,7 @@ Code de sortie : `0` si au moins un suivi a réussi, `1` sinon (utile en cron).
 |---|---|---|
 | **Colissimo** | endpoint public de suivi unifié de laposte.fr (`/ssu/sun/back/suivi-unifie/{n°}`), sans compte ni clé | endpoint non officiel, peut changer sans préavis |
 | **Chronopost France** | même endpoint La Poste Groupe (produit `chronopost`) | idem |
-| **Mondial Relay** | page publique `mr_suivi.aspx` (formulaire n° + **code postal du destinataire**) | le champ `cp` est obligatoire dans la config |
+| **Mondial Relay** | endpoint JSON public du nouveau site (`/_mvc/fr-FR/SuiviExpedition/RechercherJsonResponsive`, n° + **code postal du destinataire**), avec repli sur l'ancienne page `mr_suivi.aspx` | le champ `cp` est obligatoire ; un mauvais CP renvoie la même erreur qu'un numéro inconnu |
 | **Vinted Go** | délègue au transporteur réel d'après le format du n° (Colissimo / Chronopost / Mondial Relay) + lien vers vintedgo.com | colle le n° de suivi affiché dans la conversation Vinted |
 | `carrier = "auto"` | détection automatique du transporteur d'après le format du numéro | 8 chiffres → Mondial Relay, 13 caractères / S10 `…FR` → Colissimo, etc. |
 
@@ -145,4 +145,4 @@ tests/              # tests unitaires avec fixtures
 
 - Les endpoints des transporteurs sont des endpoints publics **non officiels** : ils peuvent évoluer ; en cas d'erreur, le message affiché dans l'appli indique la cause (403/429, numéro inconnu, CP manquant…).
 - La Poste peut refuser les requêtes venant d'IP de datacenter (403) ; depuis une connexion domestique ça passe.
-- Mondial Relay exige le code postal du destinataire à chaque consultation.
+- Mondial Relay exige le code postal du destinataire à chaque consultation (un mauvais CP est traité comme un numéro inconnu).
