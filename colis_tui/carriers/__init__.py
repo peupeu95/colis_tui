@@ -6,11 +6,12 @@ from ..detect import detect_carrier
 from ..http import HttpClient
 from ..models import Parcel, TrackingResult
 from .base import Carrier
+from .dpd import DpdCarrier
 from .laposte import LaPosteCarrier
 from .mondial import MondialRelayCarrier
 from .vinted import VintedGoCarrier
 
-CARRIER_NAMES = ("auto", "colissimo", "chronopost", "mondial_relay", "vinted_go")
+CARRIER_NAMES = ("auto", "colissimo", "chronopost", "mondial_relay", "vinted_go", "dpd")
 
 
 class AutoCarrier:
@@ -34,6 +35,7 @@ _REGISTRY: dict[str, Carrier] = {
     "chronopost": LaPosteCarrier("chronopost"),
     "mondial_relay": MondialRelayCarrier(),
     "vinted_go": VintedGoCarrier(),
+    "dpd": DpdCarrier(),
 }
 
 

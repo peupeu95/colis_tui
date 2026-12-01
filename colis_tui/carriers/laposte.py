@@ -111,7 +111,7 @@ def parse_suivi_unifie(payload, number: str, expected: str) -> TrackingResult:
     else:
         codes = [e.code for e in events]
         code = "RE1" if "RE1" in codes and "DI1" not in codes else (events[-1].code if events else None)
-        status_label = (events[-1].label if events else None)
+        status_label = current.get("shortLabel") or (events[-1].label if events else None)
     result.status_code = code
     result.status = status_label or (status_map.get(code) if code else None) or "Statut inconnu"
     result.delivered = bool(code in DELIVERED_CODES) or bool(shipment.get("isFinal"))
