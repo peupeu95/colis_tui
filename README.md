@@ -114,7 +114,7 @@ Code de sortie : `0` si au moins un suivi a réussi, `1` sinon (utile en cron).
 | **Chronopost France** | même endpoint La Poste Groupe (produit `chronopost`) | idem |
 | **Mondial Relay** | endpoint JSON public du nouveau site (`/_mvc/fr-FR/SuiviExpedition/RechercherJsonResponsive`, n° + **code postal du destinataire**), avec repli sur l'ancienne page `mr_suivi.aspx` | le champ `cp` est obligatoire ; un mauvais CP renvoie la même erreur qu'un numéro inconnu |
 | **Vinted Go** | délègue au transporteur réel d'après le format du n° (Colissimo / Chronopost / Mondial Relay) + lien vers vintedgo.com | colle le n° de suivi affiché dans la conversation Vinted |
-| **DPD France** | page publique `https://trace.dpd.fr/fr/trace/{n°}` (HTML server-side, lignes `ligneTableTrace`) | n° à 14 chiffres. Si Cloudflare bloque la requête directe (403 « Just a moment »), l'appli affiche les liens à ouvrir dans un navigateur (`trace.dpd.fr/...` et `my.dpd.fr/...`) |
+| **DPD France** | endpoint « suivi unifié » La Poste Groupe (même groupe que DPD/Geopost) puis repli sur `https://trace.dpd.fr/fr/trace/{n°}` (HTML `ligneTableTrace`) | n° à 14 chiffres. Si Cloudflare bloque (403), l'appli affiche les liens navigateur (`trace.dpd.fr/...`, `my.dpd.fr/...`) |
 | `carrier = "auto"` | détection automatique du transporteur d'après le format du numéro | 8 chiffres → Mondial Relay, 14 chiffres → DPD, 13 caractères / S10 `…FR` → Colissimo, etc. |
 
 Aucun compte, mot de passe ou clé API n'est requis.
