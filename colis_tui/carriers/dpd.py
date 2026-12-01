@@ -12,6 +12,11 @@ from .laposte import API_URL, USER_AGENT, parse_suivi_unifie
 
 TRACE_URL = "https://trace.dpd.fr/fr/trace/{number}"
 MYDPD_URL = "https://my.dpd.fr/{number}"
+DPDGROUP_URL = "https://www.dpdgroup.com/fr/mydpd/my-parcels/search?lang=fr&parcelNumber={number}"
+
+
+def browser_links(number: str) -> str:
+    return f"{TRACE_URL.format(number=number)} | {MYDPD_URL.format(number=number)} | {DPDGROUP_URL.format(number=number)}"
 
 ROW_RE = re.compile(r'<tr[^>]*id="[^"]*ligneTableTrace[^"]*"[^>]*>(.*?)</tr>', re.S | re.I)
 CELL_RE = re.compile(r"<td[^>]*>(.*?)</td>", re.S | re.I)
@@ -49,8 +54,8 @@ def parse_trace_page(page: str, number: str) -> TrackingResult:
     low = page.lower()
     if any(m in low for m in CF_MARKERS):
         result.error = (
-            "Cloudflare bloque la requête directe — ouvre ce lien dans un navigateur : "
-            f"{TRACE_URL.format(number=number)} (ou {MYDPD_URL.format(number=number)})"
+            "suivi DPD indisponible en direct (Cloudflare bloque les clients non-navigateur) — "
+            f"ouvre dans un navigateur : {browser_links(number)}"
         )
         return result
     if any(m in low for m in NOT_FOUND_MARKERS):
@@ -112,8 +117,8 @@ class DpdCarrier:
             result = TrackingResult(carrier=self.name, number=number, url=url, fetched_at=datetime.now())
             if exc.status == 403:
                 result.error = (
-                    "Cloudflare bloque la requête directe (403) — ouvre ce lien dans un navigateur : "
-                    f"{url} (ou {MYDPD_URL.format(number=number)})"
+                    "suivi DPD indisponible en direct (Cloudflare 403) — ouvre dans un navigateur : "
+                    f"{browser_links(number)}"
                 )
             else:
                 result.error = str(exc)

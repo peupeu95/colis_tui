@@ -74,6 +74,8 @@ class DpdTraceParseTest(unittest.TestCase):
         self.assertIsNotNone(r.error)
         self.assertIn("Cloudflare", r.error)
         self.assertIn("trace.dpd.fr", r.error)
+        self.assertIn("my.dpd.fr", r.error)
+        self.assertIn("dpdgroup.com", r.error)
 
     def test_no_rows(self):
         r = parse_trace_page("<html><body><p>rien</p></body></html>", "13299367952653")
