@@ -1,0 +1,29 @@
+[settings]
+refresh_seconds = 300   # rafraîchissement auto dans la TUI (0 = désactivé)
+last_events = 3         # nombre de dernières étapes surlignées
+timeout = 15            # timeout HTTP en secondes
+
+# Colissimo (La Poste) — détection auto du n° si carrier = "auto"
+[[parcels]]
+label = "Vinted — robe bleue"
+carrier = "vinted_go"        # vinted_go délègue au transporteur réel (colissimo, chronopost, mondial_relay)
+number = "6A12345678901"
+
+# Chronopost France
+[[parcels]]
+label = "Commande e-shop"
+carrier = "chronopost"
+number = "AB12345678901FR"
+
+# Mondial Relay : le code postal du destinataire est obligatoire
+[[parcels]]
+label = "Colis point relais"
+carrier = "mondial_relay"
+number = "12345678"          # 8 chiffres
+cp = "75001"
+
+# Colissimo explicite
+[[parcels]]
+label = "Retour vendeur"
+carrier = "colissimo"
+number = "RR123456789FR"
