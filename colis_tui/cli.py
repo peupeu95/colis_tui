@@ -10,6 +10,7 @@ from .config import append_parcel, default_config_path, find_config_path, load_c
 from .demo import demo_config, demo_results
 from .http import HttpClient
 from .models import Parcel
+from .notify import NtfyNotifier
 from .report import format_report
 
 
@@ -26,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--all", action="store_true", help="avec --once : affiche tout l'historique, pas seulement les dernières étapes")
     parser.add_argument("--last", type=int, default=None, help="nombre de dernières étapes à mettre en avant (défaut: 3)")
     parser.add_argument("--refresh", type=int, default=None, help="rafraîchissement auto en secondes (TUI)")
+    parser.add_argument("--no-notify", action="store_true", help="désactive les notifications ntfy pour cette exécution")
 
     sub = parser.add_subparsers(dest="command")
 
@@ -69,6 +71,14 @@ def _print_reports(parcels, results, last: int, show_all: bool) -> int:
     return 0 if ok > 0 or not parcels else 1
 
 
+def _make_notifier(cfg, args, http: HttpClient) -> NtfyNotifier | None:
+    if args.demo or getattr(args, "no_notify", False):
+        return None
+    if not cfg.notifications.enabled or not cfg.notifications.topic_url():
+        return None
+    return NtfyNotifier(cfg.notifications, cfg, http=http)
+
+
 def cmd_once(args) -> int:
     if args.demo:
         cfg = demo_config()
@@ -77,9 +87,12 @@ def cmd_once(args) -> int:
         cfg = load_config_or_default(args.config)
         timeout = args.timeout if args.timeout is not None else cfg.settings.timeout
         http = HttpClient(timeout=timeout)
+        notifier = _make_notifier(cfg, args, http)
         results = {}
         for i, parcel in enumerate(cfg.parcels):
             results[i] = track_parcel(parcel, http)
+            if notifier is not None:
+                notifier.check_and_notify(parcel, results[i])
     last = _effective_last(args, cfg.settings.last_events)
     return _print_reports(cfg.parcels, results, last, args.all)
 
@@ -92,7 +105,11 @@ def cmd_track(args) -> int:
         result = type(result)(**{**result.__dict__, "number": parcel.number})
     else:
         timeout = args.timeout or 15.0
-        result = track_parcel(parcel, HttpClient(timeout=timeout))
+        http = HttpClient(timeout=timeout)
+        result = track_parcel(parcel, http)
+        notifier = _make_notifier(load_config_or_default(args.config), args, http)
+        if notifier is not None:
+            notifier.check_and_notify(parcel, result)
     last = args.last or 3
     print(format_report(parcel, result, last=last, show_all=args.all))
     return 0 if result.ok else 1

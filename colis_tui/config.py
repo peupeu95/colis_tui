@@ -5,7 +5,7 @@ import os
 import tomllib
 from pathlib import Path
 
-from .models import Config, Parcel, Settings
+from .models import Config, Notifications, Parcel, Settings
 
 ENV_VAR = "COLIS_TUI_CONFIG"
 DEFAULT_REL = Path(".config/colis-tui/config.toml")
@@ -53,6 +53,15 @@ def load_config(path: Path) -> Config:
         refresh_seconds=int(settings.get("refresh_seconds", 300)),
         last_events=int(settings.get("last_events", 3)),
         timeout=float(settings.get("timeout", 15.0)),
+    )
+    notif = data.get("notifications", {})
+    cfg.notifications = Notifications(
+        enabled=bool(notif.get("enabled", False)),
+        url=str(notif.get("url", "")).strip(),
+        topic=str(notif.get("topic", "")).strip(),
+        token=(str(notif["token"]).strip() if notif.get("token") else None),
+        priority=str(notif.get("priority", "default")),
+        notify_on_first_run=bool(notif.get("notify_on_first_run", False)),
     )
     for raw in data.get("parcels", []):
         parcel = _parcel_from_dict(raw)
