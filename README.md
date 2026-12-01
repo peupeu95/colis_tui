@@ -60,6 +60,27 @@ colis-tui list
 colis-tui rm 0
 ```
 
+## Notifications ntfy
+
+À chaque **nouvelle étape** d'un colis, l'appli envoie une notification [ntfy](https://ntfy.sh) sur ton serveur (LAN, sans login) :
+
+```toml
+[notifications]
+enabled = true
+url = "http://192.168.86.31:8086"   # serveur ntfy
+topic = "colis"                     # sujet ; ou url complète avec topic dans `url`
+priority = "default"                # min|low|default|high|urgent
+# token = "tk_..."                  # optionnel (Bearer) si auth activée côté serveur
+```
+
+- L'état vu/non-vu est mémo dans `state.json` à côté du fichier de config : au premier lancement, les étapes existantes servent de baseline (pas de spam) ; seules les **nouvelles** étapes notifient ensuite (`notify_on_first_run = true` pour changer ça).
+- Notifications actives dans la **TUI** (à chaque rafraîchissement) et en **`--once`** — idéal en cron :
+  ```cron
+  */15 * * * * colis-tui --once
+  ```
+  puis lis les notifs sur `http://192.168.86.31:8086/colis` ou l'app ntfy (sujet `colis`).
+- `--no-notify` désactive les notifications pour une exécution.
+
 ## Utilisation
 
 ### TUI (par défaut)

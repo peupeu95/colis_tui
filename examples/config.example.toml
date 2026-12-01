@@ -3,6 +3,15 @@ refresh_seconds = 300   # rafraîchissement auto dans la TUI (0 = désactivé)
 last_events = 3         # nombre de dernières étapes surlignées
 timeout = 15            # timeout HTTP en secondes
 
+# Notifications ntfy à chaque nouvelle étape d'un colis (état mémo dans state.json à côté de ce fichier)
+[notifications]
+enabled = true
+url = "http://192.168.86.31:8086"   # ton serveur ntfy (LAN)
+topic = "colis"                     # sujet ntfy (ou mets l'url complète avec le topic dans `url`)
+priority = "default"                # min | low | default | high | urgent
+# token = "tk_..."                  # optionnel : Bearer si ton serveur a l'auth activée
+# notify_on_first_run = false       # true = notifier aussi toutes les étapes au premier lancement
+
 # Colissimo (La Poste) — détection auto du n° si carrier = "auto"
 [[parcels]]
 label = "Vinted — robe bleue"

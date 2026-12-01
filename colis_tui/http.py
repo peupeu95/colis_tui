@@ -59,3 +59,13 @@ class HttpClient:
             hdrs.update(headers)
         data = urllib.parse.urlencode(fields).encode("utf-8")
         return self._open(url, data, hdrs)
+
+    def post_text(self, url: str, body: str, headers: dict[str, str] | None = None) -> str:
+        hdrs = {
+            "User-Agent": self.user_agent,
+            "Content-Type": "text/plain; charset=utf-8",
+            "Accept": "application/json",
+        }
+        if headers:
+            hdrs.update(headers)
+        return self._open(url, body.encode("utf-8"), hdrs)
