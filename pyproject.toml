@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "colis-tui"
+version = "0.1.0"
+description = "TUI de suivi de colis (Colissimo, Chronopost, Mondial Relay, Vinted Go) en terminal, zéro dépendance"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "colis-tui contributors" }]
+keywords = ["tui", "colis", "tracking", "colissimo", "chronopost", "mondial-relay", "vinted"]
+classifiers = [
+    "Environment :: Console :: Curses",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+colis-tui = "colis_tui.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["colis_tui*"]
