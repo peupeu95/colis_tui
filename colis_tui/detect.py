@@ -13,6 +13,8 @@ def detect_carrier(number: str) -> str | None:
         return None
     if re.fullmatch(r"\d{8}", n):
         return "mondial_relay"
+    if re.fullmatch(r"\d{14}", n):
+        return "dpd"
     if re.fullmatch(r"[A-Z]{2}\d{9}[A-Z]{2}", n):
         return "colissimo" if n.endswith("FR") else "colissimo"
     if re.fullmatch(r"[0-9][0-9A-Z]{12}", n):

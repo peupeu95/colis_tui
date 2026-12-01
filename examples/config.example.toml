@@ -27,3 +27,9 @@ cp = "75001"
 label = "Retour vendeur"
 carrier = "colissimo"
 number = "RR123456789FR"
+
+# DPD France (14 chiffres)
+[[parcels]]
+label = "Commande DPD"
+carrier = "dpd"
+number = "01629100000001"
