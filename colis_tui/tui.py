@@ -13,6 +13,7 @@ from .config import append_parcel, default_config_path, load_config, remove_parc
 from .demo import demo_results
 from .http import HttpClient
 from .models import Config, Parcel, TrackingResult
+from .notify import NtfyNotifier
 from .report import fmt_when, short_status
 
 ADD_FIELDS = [
@@ -41,6 +42,12 @@ class TuiApp:
         self._refreshing = False
         self._last_auto = time.monotonic()
         self.http = HttpClient(timeout=cfg.settings.timeout)
+        self.notifier = None
+        if not demo and cfg.notifications.enabled and cfg.notifications.topic_url():
+            try:
+                self.notifier = NtfyNotifier(cfg.notifications, cfg, http=self.http)
+            except Exception:
+                self.notifier = None
         self._input = None
         self._input_idx = 0
         self._input_values: list[str] = []
@@ -79,7 +86,17 @@ class TuiApp:
                     self.message = f"mis à jour à {datetime.now().strftime('%H:%M:%S')}"
                 elif value is not None:
                     self.results[key] = value
-                    self.message = f"mis à jour à {datetime.now().strftime('%H:%M:%S')}"
+                    if self.notifier is not None and 0 <= key < len(self.cfg.parcels):
+                        try:
+                            sent = self.notifier.check_and_notify(self.cfg.parcels[key], value)
+                            if sent:
+                                self.message = f"🔔 {len(sent)} notification(s) envoyée(s) — {datetime.now().strftime('%H:%M:%S')}"
+                            else:
+                                self.message = f"mis à jour à {datetime.now().strftime('%H:%M:%S')}"
+                        except Exception:
+                            self.message = f"mis à jour à {datetime.now().strftime('%H:%M:%S')}"
+                    else:
+                        self.message = f"mis à jour à {datetime.now().strftime('%H:%M:%S')}"
         except queue.Empty:
             pass
 

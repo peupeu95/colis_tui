@@ -8,8 +8,9 @@ from . import __version__
 from .carriers import CARRIER_NAMES, track_parcel
 from .config import append_parcel, default_config_path, find_config_path, load_config_or_default, remove_parcel
 from .demo import demo_config, demo_results
-from .http import HttpClient
+from .http import HttpClient, HttpError
 from .models import Parcel
+from .notify import NtfyNotifier
 from .report import format_report
 
 
@@ -26,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--all", action="store_true", help="avec --once : affiche tout l'historique, pas seulement les dernières étapes")
     parser.add_argument("--last", type=int, default=None, help="nombre de dernières étapes à mettre en avant (défaut: 3)")
     parser.add_argument("--refresh", type=int, default=None, help="rafraîchissement auto en secondes (TUI)")
+    parser.add_argument("--no-notify", action="store_true", help="désactive les notifications ntfy pour cette exécution")
 
     sub = parser.add_subparsers(dest="command")
 
@@ -45,6 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     rm = sub.add_parser("rm", help="retire un colis de la config (par index, voir `list`)")
     rm.add_argument("index", type=int)
+
+    sub.add_parser("notify-test", help="envoie une notification ntfy de test (vérifie la config)")
     return parser
 
 
@@ -69,6 +73,14 @@ def _print_reports(parcels, results, last: int, show_all: bool) -> int:
     return 0 if ok > 0 or not parcels else 1
 
 
+def _make_notifier(cfg, args, http: HttpClient) -> NtfyNotifier | None:
+    if args.demo or getattr(args, "no_notify", False):
+        return None
+    if not cfg.notifications.enabled or not cfg.notifications.topic_url():
+        return None
+    return NtfyNotifier(cfg.notifications, cfg, http=http)
+
+
 def cmd_once(args) -> int:
     if args.demo:
         cfg = demo_config()
@@ -77,9 +89,12 @@ def cmd_once(args) -> int:
         cfg = load_config_or_default(args.config)
         timeout = args.timeout if args.timeout is not None else cfg.settings.timeout
         http = HttpClient(timeout=timeout)
+        notifier = _make_notifier(cfg, args, http)
         results = {}
         for i, parcel in enumerate(cfg.parcels):
             results[i] = track_parcel(parcel, http)
+            if notifier is not None:
+                notifier.check_and_notify(parcel, results[i])
     last = _effective_last(args, cfg.settings.last_events)
     return _print_reports(cfg.parcels, results, last, args.all)
 
@@ -92,7 +107,11 @@ def cmd_track(args) -> int:
         result = type(result)(**{**result.__dict__, "number": parcel.number})
     else:
         timeout = args.timeout or 15.0
-        result = track_parcel(parcel, HttpClient(timeout=timeout))
+        http = HttpClient(timeout=timeout)
+        result = track_parcel(parcel, http)
+        notifier = _make_notifier(load_config_or_default(args.config), args, http)
+        if notifier is not None:
+            notifier.check_and_notify(parcel, result)
     last = args.last or 3
     print(format_report(parcel, result, last=last, show_all=args.all))
     return 0 if result.ok else 1
@@ -117,6 +136,34 @@ def cmd_list(args) -> int:
     for i, p in enumerate(cfg.parcels):
         extra = f"  cp={p.cp}" if p.cp else ""
         print(f"[{i}] {p.display_label}  ({p.carrier})  {p.number}{extra}")
+    return 0
+
+
+def cmd_notify_test(args) -> int:
+    cfg = load_config_or_default(args.config)
+    print(f"fichier de config lu : {cfg.path or 'aucun (config par défaut en mémoire)'}")
+    if not cfg.notifications.enabled:
+        print("❌ notifications désactivées : section [notifications] absente ou enabled = false")
+        return 1
+    url = cfg.notifications.topic_url()
+    if not url:
+        print("❌ url ou topic vide dans [notifications]")
+        return 1
+    print(f"POST vers : {url}")
+    http = HttpClient(timeout=cfg.settings.timeout)
+    headers = {
+        "Title": "colis-tui: test de notification",
+        "Tags": "package",
+        "Priority": cfg.notifications.priority,
+    }
+    if cfg.notifications.token:
+        headers["Authorization"] = f"Bearer {cfg.notifications.token}"
+    try:
+        http.post_text(url, "test colis-tui — si tu vois ce message, la config ntfy fonctionne", headers=headers)
+    except HttpError as exc:
+        print(f"❌ ERREUR HTTP : {exc}")
+        return 1
+    print("✅ notification envoyée — vérifie sur le topic ntfy (web ou app)")
     return 0
 
 
@@ -147,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_rm(args)
     if args.command == "track":
         return cmd_track(args)
+    if args.command == "notify-test":
+        return cmd_notify_test(args)
     if args.once:
         return cmd_once(args)
     from .tui import run_tui

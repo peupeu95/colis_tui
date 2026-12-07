@@ -54,7 +54,25 @@ class Settings:
 
 
 @dataclass
+class Notifications:
+    enabled: bool = False
+    url: str = ""
+    topic: str = ""
+    token: str | None = None
+    priority: str = "default"
+    notify_on_first_run: bool = False
+
+    def topic_url(self) -> str | None:
+        if not self.url:
+            return None
+        if self.topic:
+            return self.url.rstrip("/") + "/" + self.topic.lstrip("/")
+        return self.url
+
+
+@dataclass
 class Config:
     settings: Settings = field(default_factory=Settings)
+    notifications: Notifications = field(default_factory=Notifications)
     parcels: list[Parcel] = field(default_factory=list)
     path: str | None = None
