@@ -8,7 +8,7 @@ from . import __version__
 from .carriers import CARRIER_NAMES, track_parcel
 from .config import append_parcel, default_config_path, find_config_path, load_config_or_default, remove_parcel
 from .demo import demo_config, demo_results
-from .http import HttpClient
+from .http import HttpClient, HttpError
 from .models import Parcel
 from .notify import NtfyNotifier
 from .report import format_report
@@ -47,6 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     rm = sub.add_parser("rm", help="retire un colis de la config (par index, voir `list`)")
     rm.add_argument("index", type=int)
+
+    sub.add_parser("notify-test", help="envoie une notification ntfy de test (vérifie la config)")
     return parser
 
 
@@ -137,6 +139,34 @@ def cmd_list(args) -> int:
     return 0
 
 
+def cmd_notify_test(args) -> int:
+    cfg = load_config_or_default(args.config)
+    print(f"fichier de config lu : {cfg.path or 'aucun (config par défaut en mémoire)'}")
+    if not cfg.notifications.enabled:
+        print("❌ notifications désactivées : section [notifications] absente ou enabled = false")
+        return 1
+    url = cfg.notifications.topic_url()
+    if not url:
+        print("❌ url ou topic vide dans [notifications]")
+        return 1
+    print(f"POST vers : {url}")
+    http = HttpClient(timeout=cfg.settings.timeout)
+    headers = {
+        "Title": "colis-tui: test de notification",
+        "Tags": "package",
+        "Priority": cfg.notifications.priority,
+    }
+    if cfg.notifications.token:
+        headers["Authorization"] = f"Bearer {cfg.notifications.token}"
+    try:
+        http.post_text(url, "test colis-tui — si tu vois ce message, la config ntfy fonctionne", headers=headers)
+    except HttpError as exc:
+        print(f"❌ ERREUR HTTP : {exc}")
+        return 1
+    print("✅ notification envoyée — vérifie sur le topic ntfy (web ou app)")
+    return 0
+
+
 def cmd_rm(args) -> int:
     path = find_config_path(args.config)
     if path is None:
@@ -164,6 +194,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_rm(args)
     if args.command == "track":
         return cmd_track(args)
+    if args.command == "notify-test":
+        return cmd_notify_test(args)
     if args.once:
         return cmd_once(args)
     from .tui import run_tui
